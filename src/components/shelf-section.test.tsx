@@ -5,12 +5,14 @@ import userEvent from "@testing-library/user-event";
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 vi.mock("next/navigation", () => ({ unstable_rethrow: vi.fn() }));
 vi.mock("@/app/actions/shelves", () => ({
+  setCurrentPageAction: vi.fn(),
   setShelfAction: vi.fn(),
   removeFromShelfAction: vi.fn(),
 }));
 
 import { removeFromShelfAction } from "@/app/actions/shelves";
 import type { Book } from "@/lib/open-library";
+import type { ProgressBook } from "./book-progress";
 import { SHELVES } from "@/lib/shelf";
 import { ShelfSection } from "./shelf-section";
 
@@ -104,5 +106,33 @@ describe("ShelfSection", () => {
   it("renders no Remove buttons when the shelf is empty", () => {
     render(<ShelfSection shelf="reading" books={[]} />);
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
+  });
+
+  it("shows the progress form only on Reading cards, and Remove on every card", () => {
+    const progress = (n: number): ProgressBook =>
+      makeBook(n, {}) as ProgressBook;
+    for (const shelf of SHELVES) {
+      const { unmount } = render(
+        <ShelfSection shelf={shelf} books={[progress(1), progress(2)]} />,
+      );
+      expect(screen.getAllByRole("button", { name: /^Remove .* from your shelves$/ })).toHaveLength(2);
+      expect(screen.queryAllByLabelText(/^Current page for /)).toHaveLength(
+        shelf === "reading" ? 2 : 0,
+      );
+      unmount();
+    }
+  });
+
+  it("shows dates from progress fields in the card", () => {
+    const book: ProgressBook = {
+      ...makeBook(1),
+      currentPage: 7,
+      startedAt: Date.parse("2026-11-19T02:00:00Z"),
+      finishedAt: null,
+    };
+    render(<ShelfSection shelf="reading" books={[book]} />);
+    const article = screen.getByRole("article");
+    expect(within(article).getByText("Started 18 Nov 2026")).toBeInTheDocument();
+    expect(within(article).getByLabelText("Current page for Book 1")).toHaveValue(7);
   });
 });

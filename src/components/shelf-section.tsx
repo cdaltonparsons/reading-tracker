@@ -1,6 +1,6 @@
 import { BookCard } from "@/components/book-card";
+import { BookProgress, type ProgressBook } from "@/components/book-progress";
 import { RemoveFromShelfButton } from "@/components/remove-from-shelf-button";
-import type { Book } from "@/lib/open-library";
 import { SHELF_LABELS, type Shelf } from "@/lib/shelf";
 
 export function ShelfSection({
@@ -8,7 +8,7 @@ export function ShelfSection({
   books,
 }: {
   shelf: Shelf;
-  books: Book[];
+  books: ProgressBook[];
 }) {
   return (
     <section className="flex flex-col gap-4">
@@ -24,7 +24,10 @@ export function ShelfSection({
           {books.map((book) => (
             <li key={book.id}>
               <BookCard book={book} shelf={shelf}>
-                <RemoveFromShelfButton workId={book.id} title={book.title} />
+                <div className="flex flex-col gap-3">
+                  <BookProgress book={book} shelf={shelf} />
+                  <RemoveFromShelfButton workId={book.id} title={book.title} />
+                </div>
               </BookCard>
             </li>
           ))}
