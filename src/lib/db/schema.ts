@@ -35,3 +35,16 @@ export const books = sqliteTable(
 
 export type BookRow = typeof books.$inferSelect;
 export type NewBookRow = typeof books.$inferInsert;
+
+// One reading goal per calendar year: how many books to finish.
+export const yearlyGoals = sqliteTable(
+  "yearly_goals",
+  {
+    year: integer("year").primaryKey(),
+    target: integer("target").notNull(),
+  },
+  (table) => [check("yearly_goals_target_check", sql`${table.target} > 0`)],
+);
+
+export type YearlyGoalRow = typeof yearlyGoals.$inferSelect;
+export type NewYearlyGoalRow = typeof yearlyGoals.$inferInsert;
