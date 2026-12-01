@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DISPLAY_TIME_ZONE, formatDate } from "./dates";
+import {
+  DISPLAY_TIME_ZONE,
+  formatDate,
+  yearInDisplayZone,
+  yearRangeInDisplayZone,
+} from "./dates";
 
 describe("formatDate", () => {
   it("uses America/New_York as the display zone", () => {
@@ -29,5 +34,66 @@ describe("formatDate", () => {
 
   it("formats the epoch in New York time", () => {
     expect(formatDate(0)).toBe("31 Dec 1969");
+  });
+});
+
+describe("yearInDisplayZone and yearRangeInDisplayZone", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("is still 2026 one millisecond before New York midnight", () => {
+    expect(yearInDisplayZone(Date.UTC(2027, 0, 1, 4, 59, 59, 999))).toBe(2026);
+  });
+
+  it("is 2027 exactly at New York midnight", () => {
+    expect(yearInDisplayZone(Date.UTC(2027, 0, 1, 5))).toBe(2027);
+  });
+
+  it("returns the same year for instants in the middle of the year", () => {
+    expect(yearInDisplayZone(Date.UTC(2026, 6, 1, 12))).toBe(2026);
+    expect(yearInDisplayZone(Date.UTC(2026, 5, 15, 0))).toBe(2026);
+  });
+
+  it("gives the exact range for 2026", () => {
+    expect(yearRangeInDisplayZone(2026)).toEqual({
+      start: Date.UTC(2026, 0, 1, 5),
+      end: Date.UTC(2027, 0, 1, 5),
+    });
+  });
+
+  it("treats end as exclusive", () => {
+    const { start, end } = yearRangeInDisplayZone(2026);
+    expect(yearInDisplayZone(start)).toBe(2026);
+    expect(yearInDisplayZone(start - 1)).toBe(2025);
+    expect(yearInDisplayZone(end - 1)).toBe(2026);
+    expect(yearInDisplayZone(end)).toBe(2027);
+  });
+
+  it("spans 365 days in a non-leap year", () => {
+    const { start, end } = yearRangeInDisplayZone(2026);
+    expect(end - start).toBe(365 * DAY);
+  });
+
+  it("spans 366 days in a leap year", () => {
+    const { start, end } = yearRangeInDisplayZone(2028);
+    expect(end - start).toBe(366 * DAY);
+  });
+
+  it("makes each year's end equal the next year's start (1990 to 2099)", () => {
+    for (let year = 1990; year <= 2099; year++) {
+      const current = yearRangeInDisplayZone(year);
+      const next = yearRangeInDisplayZone(year + 1);
+      expect(current.end).toBe(next.start);
+      expect(current.start).toBeLessThan(current.end);
+      expect(yearInDisplayZone(current.start)).toBe(year);
+      expect(yearInDisplayZone(current.end - 1)).toBe(year);
+    }
+  });
+
+  it("counts a late-evening finish on 31 Dec in its own year", () => {
+    const finished = Date.parse("2026-12-31T23:30:00-05:00");
+    expect(finished).toBe(Date.UTC(2027, 0, 1, 4, 30));
+    expect(yearInDisplayZone(finished)).toBe(2026);
+    const { start, end } = yearRangeInDisplayZone(2026);
+    expect(finished >= start && finished < end).toBe(true);
   });
 });

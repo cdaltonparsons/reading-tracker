@@ -79,6 +79,8 @@ Bigger features belong in `docs/ROADMAP.md`.
 | Drop the redundant cast in the shelf section test | `src/components/shelf-section.test.tsx:112-113` | `as ProgressBook` suggests progress data that isn't there. | Reading progress, Task 6 review |
 | Make the "books table is unchanged" test migrate and seed first | `src/lib/db/schema.goals.test.ts:89-110` | It only inserts into a fresh database, so it would pass even if the migration rebuilt `books` and lost rows. Migrate to 0001, seed `books`, apply 0002, and compare the rows. | Yearly goal, Task 1 review |
 | Consider a `typeof` CHECK on `yearly_goals` | `src/lib/db/schema.ts:46` | SQLite accepts `2.5` and text in an integer column. Only app validation keeps bad values out. | Yearly goal, Task 1 review |
+| Add a test that catches a hard-coded -5 hour offset | `src/lib/dates.test.ts` | Assert that `yearRangeInDisplayZone(1883).start` equals New York's pre-1883 local time (`Date.UTC(1883, 0, 1, 4, 56, 2)`). No current test can tell an Intl offset from a constant. | Yearly goal, Task 2 review |
+| Note the 1 January clock-change limit in `startOfYear` | `src/lib/dates.ts:70-77` | It assumes midnight on 1 January exists in the display zone. Say so in the comment, or check that the result reads 00:00 on 1 January. Only matters if the zone constant changes. | Yearly goal, Task 2 review |
 | Searches before the JavaScript loads do a full page load | `src/components/search-form.tsx` | If you press Enter within about a second of a slow page load, the browser does a plain GET request. There's no pending state and the box is briefly blank. This is the plain HTML form working without JavaScript, which is fine. Worth knowing if it ever looks odd. | Book search, Task 4 verifier |
 
 ## Done
